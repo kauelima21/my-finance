@@ -1,8 +1,10 @@
-import { PencilIcon, PlugIcon, TrashIcon } from '@primer/octicons-react'
-import { ActionList, Banner, Heading, Label, RelativeTime, Spinner, Stack, Text, useConfirm } from '@primer/react'
+import { PlugIcon, PlusIcon } from '@primer/octicons-react'
+import { Banner, Button, CounterLabel, Heading, Stack, Text, useConfirm } from '@primer/react'
+import { Blankslate } from '@primer/react/experimental'
 import { useEffect, useState } from 'react'
 import { api, type Item } from '../api'
-import { AddItemForm } from './AddItemForm'
+import { AddItemDialog } from './AddItemDialog'
+import { ConnectionList, ConnectionListSkeleton } from './ConnectionList'
 import { RenameItemDialog } from './RenameItemDialog'
 
 const byLabel = (a: Item, b: Item) => a.label.localeCompare(b.label, 'pt-BR')
@@ -10,6 +12,7 @@ const byLabel = (a: Item, b: Item) => a.label.localeCompare(b.label, 'pt-BR')
 export function ItemsPanel() {
   const [items, setItems] = useState<Item[] | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [adding, setAdding] = useState(false)
   const [renaming, setRenaming] = useState<Item | null>(null)
   const confirm = useConfirm()
 
@@ -41,56 +44,52 @@ export function ItemsPanel() {
     }
   }
 
+  const hasItems = items !== null && items.length > 0
+
   return (
-    <Stack gap="spacious">
-      <Stack gap="condensed">
-        <Heading as="h2" variant="medium">
-          Conexões
-        </Heading>
+    <section aria-labelledby="connections-heading">
+      <Stack gap="normal">
+        <Stack direction="horizontal" justify="space-between" align="end" wrap="wrap" gap="normal">
+          <Stack gap="condensed">
+            <Stack direction="horizontal" gap="condensed" align="center">
+              <Heading as="h2" variant="medium" id="connections-heading">
+                Conexões
+              </Heading>
+              {hasItems && <CounterLabel>{items.length}</CounterLabel>}
+            </Stack>
+            <Text size="small" style={{ color: 'var(--fgColor-muted)' }}>
+              Contas do MeuPluggy que alimentam o painel.
+            </Text>
+          </Stack>
+          {hasItems && (
+            <Button variant="primary" leadingVisual={PlusIcon} onClick={() => setAdding(true)}>
+              Adicionar conexão
+            </Button>
+          )}
+        </Stack>
+
         {error && <Banner variant="critical" title="Erro" description={error} onDismiss={() => setError(null)} />}
-        {!items && !error && <Spinner size="medium" />}
-        {items?.length === 0 && <Text>Nenhuma conexão cadastrada ainda.</Text>}
-        {items && items.length > 0 && (
-          <ActionList variant="full" showDividers>
-            {items.map((item) => (
-              <ActionList.Item key={item.id} onSelect={() => setRenaming(item)}>
-                <ActionList.LeadingVisual>
-                  <PlugIcon />
-                </ActionList.LeadingVisual>
-                {item.label}
-                <ActionList.Description variant="block">
-                  {item.connectorName} ·{' '}
-                  {item.lastUpdatedAt ? (
-                    <>
-                      sincronizado <RelativeTime date={new Date(item.lastUpdatedAt)} />
-                    </>
-                  ) : (
-                    'nunca sincronizado'
-                  )}
-                </ActionList.Description>
-                <ActionList.TrailingVisual>
-                  <Label variant={item.status === 'UPDATED' ? 'success' : 'attention'}>{item.status}</Label>
-                </ActionList.TrailingVisual>
-                <ActionList.TrailingAction label={`Remover ${item.label}`} icon={TrashIcon} onClick={() => remove(item)} />
-              </ActionList.Item>
-            ))}
-          </ActionList>
+
+        {items === null && !error && <ConnectionListSkeleton />}
+
+        {items?.length === 0 && (
+          <Blankslate border spacious>
+            <Blankslate.Visual>
+              <PlugIcon size={24} />
+            </Blankslate.Visual>
+            <Blankslate.Heading>Nenhuma conexão ainda</Blankslate.Heading>
+            <Blankslate.Description>
+              Adicione o ID de um item do MeuPluggy para começar a acompanhar suas faturas.
+            </Blankslate.Description>
+            <Blankslate.PrimaryAction onClick={() => setAdding(true)}>Adicionar conexão</Blankslate.PrimaryAction>
+          </Blankslate>
         )}
-        {items && items.length > 0 && (
-          <Text size="small">
-            <PencilIcon size={12} /> Clique numa conexão para renomear.
-          </Text>
-        )}
+
+        {hasItems && <ConnectionList items={items} onRename={setRenaming} onRemove={remove} />}
       </Stack>
 
-      <Stack gap="condensed">
-        <Heading as="h2" variant="medium">
-          Adicionar conexão
-        </Heading>
-        <AddItemForm onAdded={upsert} />
-      </Stack>
-
+      {adding && <AddItemDialog onClose={() => setAdding(false)} onAdded={upsert} />}
       {renaming && <RenameItemDialog item={renaming} onClose={() => setRenaming(null)} onRenamed={upsert} />}
-    </Stack>
+    </section>
   )
 }

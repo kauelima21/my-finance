@@ -10,6 +10,14 @@ Painel pessoal de finanças. O back consome a API da Pluggy (conector MeuPluggy)
 
 Antes de dar algo como pronto, rodar `typecheck` e `build`.
 
+## Mudanças de tela (obrigatório)
+
+Toda alteração visual em `web/` termina com este fluxo, antes de dar a tarefa como pronta:
+
+1. Invocar a skill `impeccable:impeccable` sobre os arquivos alterados, com o comando que couber (`polish` por padrão; `layout`, `clarify`, `harden`… quando o foco for esse). O projeto não tem PRODUCT.md: tratar como ajuste do código existente, sem bloquear no `init`.
+2. Validar no navegador com o MCP `chrome-devtools`, numa rodada só: desktop no tema escuro e celular (390px) no tema claro, abrindo menus e modais alterados e conferindo o console.
+3. Rodar o detector do Impeccable nos arquivos alterados e corrigir o que ele apontar.
+
 ## Arquitetura
 
 - Workspaces npm: `server/` (Hono + pluggy-sdk + SQLite) e `web/` (Vite + React + TS).
@@ -26,6 +34,8 @@ Antes de dar algo como pronto, rodar `typecheck` e `build`.
 - Nada de Next.js nem libs pesadas. A prioridade é um `node_modules` enxuto.
 - UI com **Primer** (design system do GitHub): `@primer/react` v38+ (CSS Modules, sem styled-components), tokens de `@primer/primitives` e ícones de `@primer/octicons-react`. Usar os componentes do Primer (`Stack`, `PageLayout`, `Text`, `Label`, `Banner`…) em vez de CSS próprio. Se precisar de CSS, usar só os tokens semânticos (`var(--fgColor-muted)`, `var(--base-size-16)`…), sem hex nem px soltos.
 - Tema claro/escuro automático: `ThemeProvider colorMode="auto"` e os temas `light`/`dark` importados em `web/src/main.tsx`. O `<html>` do `web/index.html` precisa dos atributos `data-color-mode`/`data-light-theme`/`data-dark-theme`, e o fundo do `body` vem de `--bgColor-default` em `web/src/index.css`. Sem isso, no modo escuro o texto sai claro sobre fundo branco, porque o `ThemeProvider` só aplica o tema na `<div>` dele.
+- Layout (preferência do usuário): listas e formulários nunca dividem a mesma tela. Criar/editar abre num `Dialog`, acionado por um botão no cabeçalho da seção. As ações de cada linha (renomear, remover…) ficam num `ActionMenu` (⋯), não em cliques escondidos. Status só aparece quando pede atenção; o estado saudável não mostra selo.
+- CSS próprio, quando inevitável, vai em CSS Module ao lado do componente (ex.: `ConnectionList.module.css`).
 - Componentes em `@primer/react/deprecated` (ex.: `Flash`) não devem ser usados; preferir o substituto (ex.: `Banner`).
 - Código em inglês; textos da UI, docs e conversa em pt-BR.
 
