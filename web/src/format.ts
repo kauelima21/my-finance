@@ -38,5 +38,5 @@ export function currentMonth() {
 
 const signed = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', signDisplay: 'exceptZero' })
 
-/** `1000` → `+R$ 1.000,00`, `-30` → `-R$ 30,00` */
-export const formatSignedCurrency = (value: number) => signed.format(value)
+/** `1000` → `+R$ 1.000,00`, `-30` → `−R$ 30,00` (true minus sign, same width as the plus). */
+export const formatSignedCurrency = (value: number) => signed.format(value).replace('-', '\u2212')

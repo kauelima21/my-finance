@@ -3,21 +3,12 @@ import { SkeletonBox } from '@primer/react'
 import type { Statement, StatementEntry } from '../api'
 import { formatSignedCurrency, formatWeekday } from '../format'
 import * as List from '../ui/List'
+import { methodLabel } from './methods'
 import styles from './StatementPage.module.css'
-
-const methodLabels: Record<string, string> = {
-  PIX: 'Pix',
-  BOLETO: 'Boleto',
-  CARTAO: 'Cartão',
-  TED: 'TED',
-  DOC: 'DOC',
-  CONVENIO_ARRECADACAO: 'Conta de consumo',
-  OPERACAO_CREDITO: 'Crédito',
-}
 
 function EntryRow({ entry }: { entry: StatementEntry }) {
   const inflow = entry.amount > 0
-  const method = entry.operationType ? methodLabels[entry.operationType] : undefined
+  const method = methodLabel(entry.operationType)
   return (
     <List.Item>
       <List.Avatar>{inflow ? <ArrowDownIcon size={16} /> : <ArrowUpIcon size={16} />}</List.Avatar>
@@ -25,7 +16,7 @@ function EntryRow({ entry }: { entry: StatementEntry }) {
         <List.Name>{entry.counterparty.name}</List.Name>
         <List.Meta>
           {method && <span>{method}</span>}
-          <span>{entry.time}</span>
+          {entry.time && <span>{entry.time}</span>}
         </List.Meta>
       </List.Body>
       <List.Trailing>

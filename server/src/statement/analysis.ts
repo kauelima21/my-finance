@@ -16,7 +16,8 @@ export type Counterparty = {
 export type StatementEntry = {
   id: string
   date: string
-  time: string
+  /** `HH:mm` in Brazil time, or `null` when the bank only sent the date (Pluggy fills those with 23:59). */
+  time: string | null
   description: string
   counterparty: Counterparty
   category: string | null
@@ -123,6 +124,12 @@ export function counterpartyOf(tx: StatementTransactionInput): Counterparty {
   return { key: `name:${normalizeName(name)}`, name, documentType: null }
 }
 
+/** Older entries carry only a date; Pluggy stamps them 23:59:59 (São Paulo), which is noise, not a time. */
+function entryTime(date: Date): string | null {
+  const time = timeFormat.format(date)
+  return time === '23:59' ? null : time
+}
+
 const signedAmount = (tx: StatementTransactionInput) => (tx.type === 'DEBIT' ? -Math.abs(tx.amount) : Math.abs(tx.amount))
 
 export function buildMonthStatement(transactions: StatementTransactionInput[], month: Month): MonthStatement {
@@ -143,7 +150,7 @@ export function buildMonthStatement(transactions: StatementTransactionInput[], m
     entries.push({
       id: tx.id,
       date: day,
-      time: timeFormat.format(tx.date),
+      time: entryTime(tx.date),
       description: tx.description,
       counterparty: counterpartyOf(tx),
       category: tx.category ?? null,

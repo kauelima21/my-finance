@@ -1,0 +1,6 @@
+/* `type="search"` makes WebKit/Blink draw their own clear button; the Primer trailing action already does that job. */
+.search input::-webkit-search-cancel-button,
+.search input::-webkit-search-decoration {
+  appearance: none;
+  display: none;
+}

@@ -95,6 +95,13 @@ describe('buildMonthStatement', () => {
       ],
     )
     assert.equal(localDay(new Date('2026-11-01T01:30:00Z')), '2026-10-31')
+    assert.equal(statement.days[1]!.entries[0]!.time, '15:00')
+  })
+
+  it('omits the time of date-only entries, which Pluggy stamps 23:59', () => {
+    const statement = buildMonthStatement([tx('2025-12-30T02:59:59Z', -10)], '2025-12')
+
+    assert.equal(statement.days[0]!.entries[0]!.time, null)
   })
 })
 

@@ -54,7 +54,8 @@ export type Counterparty = { key: string; name: string; documentType: 'CPF' | 'C
 export type StatementEntry = {
   id: string
   date: string
-  time: string
+  /** `null` when the bank only sent the date. */
+  time: string | null
   description: string
   counterparty: Counterparty
   category: string | null

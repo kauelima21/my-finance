@@ -2,6 +2,7 @@ import { ChevronLeftIcon, ChevronRightIcon } from '@primer/octicons-react'
 import { ButtonGroup, Heading, IconButton, Stack } from '@primer/react'
 import type { ReactNode } from 'react'
 import { formatMonth, shiftMonth } from '../format'
+import { MonthPicker } from './MonthPicker'
 
 const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 
@@ -27,6 +28,7 @@ export function MonthHeader({ id, month, fallback, onChange, children }: Props) 
         {month && (
           <ButtonGroup>
             <IconButton icon={ChevronLeftIcon} aria-label="Mês anterior" onClick={() => onChange(shiftMonth(month, -1))} />
+            <MonthPicker month={month} onChange={onChange} />
             <IconButton icon={ChevronRightIcon} aria-label="Próximo mês" onClick={() => onChange(shiftMonth(month, 1))} />
           </ButtonGroup>
         )}
