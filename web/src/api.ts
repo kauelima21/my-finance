@@ -38,6 +38,42 @@ export type Summary = {
   errors: { itemId: string; itemLabel: string; message: string }[]
 }
 
+export type LoadFailure = { itemId: string; itemLabel: string; message: string }
+
+export type CheckingAccount = {
+  id: string
+  itemId: string
+  itemLabel: string
+  name: string
+  number: string | null
+  balance: number
+}
+
+export type Counterparty = { key: string; name: string; documentType: 'CPF' | 'CNPJ' | null }
+
+export type StatementEntry = {
+  id: string
+  date: string
+  time: string
+  description: string
+  counterparty: Counterparty
+  category: string | null
+  operationType: string | null
+  /** Negative when money left the account. */
+  amount: number
+}
+
+export type Statement = {
+  month: string
+  account: CheckingAccount
+  totals: { inflow: number; outflow: number; net: number }
+  days: { date: string; entries: StatementEntry[] }[]
+}
+
+export type Payee = Counterparty & { total: number; count: number; months: string[]; recurring: boolean }
+
+export type TopPayees = { from: string; to: string; payees: Payee[]; errors: LoadFailure[] }
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`/api${path}`, {
     ...init,
@@ -54,6 +90,10 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 export const api = {
   health: () => request<Health>('/health'),
+  accounts: () => request<{ accounts: CheckingAccount[]; errors: LoadFailure[] }>('/accounts'),
+  statement: (account: string, month: string) =>
+    request<Statement>(`/statement?${new URLSearchParams({ account, month })}`),
+  topPayees: (month: string) => request<TopPayees>(`/top-payees?${new URLSearchParams({ month })}`),
   summary: (month?: string) => request<Summary>(month ? `/summary?month=${month}` : '/summary'),
   listItems: () => request<Item[]>('/items'),
   createItem: (input: { id: string; label?: string }) =>

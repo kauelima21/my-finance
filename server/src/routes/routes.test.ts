@@ -83,6 +83,32 @@ describe('/api/summary', () => {
   })
 })
 
+describe('/api/statement', () => {
+  it('validates the account and month', async () => {
+    const res = await app.request('/api/statement?account=nope&month=2026-11')
+
+    assert.equal(res.status, 400)
+    assert.match((await body<ErrorBody>(res)).error, /Conta inválida/)
+  })
+
+  it('returns 404 for an account outside the registered connections', async () => {
+    db.exec('DELETE FROM items') // no connections: nothing is fetched from Pluggy
+    const res = await app.request(`/api/statement?account=${ITEM_ID}&month=2026-11`)
+
+    assert.equal(res.status, 404)
+  })
+})
+
+describe('/api/top-payees', () => {
+  it('returns the 3-month window ending at the requested month', async () => {
+    db.exec('DELETE FROM items')
+    const res = await app.request('/api/top-payees?month=2027-01')
+
+    assert.equal(res.status, 200)
+    assert.deepEqual(await res.json(), { from: '2026-11', to: '2027-01', payees: [], errors: [] })
+  })
+})
+
 describe('unknown routes', () => {
   it('answer with the JSON error shape', async () => {
     const res = await app.request('/api/nope')

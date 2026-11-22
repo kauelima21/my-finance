@@ -1,7 +1,8 @@
 import { createContext, use } from 'react'
 
 export const paths = {
-  bills: '/',
+  statement: '/',
+  bills: '/faturas',
   connections: '/conexoes',
 } as const
 
@@ -14,8 +15,12 @@ export function routeOf(pathname: string): Route {
 }
 
 type RouterContextValue = {
-  state: { route: Route; pathname: string }
-  actions: { navigate: (path: string) => void }
+  state: { route: Route; pathname: string; query: URLSearchParams }
+  actions: {
+    navigate: (path: string) => void
+    /** Merges into the current query string without adding a history entry; `null` removes a key. */
+    setQuery: (changes: Record<string, string | null>) => void
+  }
 }
 
 export const RouterContext = createContext<RouterContextValue | null>(null)

@@ -1,10 +1,11 @@
-import { ChevronLeftIcon, ChevronRightIcon, CreditCardIcon } from '@primer/octicons-react'
-import { Banner, ButtonGroup, Heading, IconButton, Label, SkeletonBox, Stack } from '@primer/react'
+import { CreditCardIcon } from '@primer/octicons-react'
+import { Banner, Label, SkeletonBox, Stack } from '@primer/react'
 import { Blankslate } from '@primer/react/experimental'
 import type { CardSummary, Summary } from '../api'
-import { formatCurrency, formatDay, formatMonth, shiftMonth } from '../format'
+import { formatCurrency, formatDay } from '../format'
 import { paths, useRouter } from '../router/router'
 import * as List from '../ui/List'
+import { MonthHeader } from '../ui/MonthHeader'
 import styles from './SummaryPanel.module.css'
 import { useSummary } from './useSummary'
 
@@ -80,25 +81,6 @@ function SummarySkeleton() {
   )
 }
 
-const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
-
-/** The month is the page title; the arrows sit apart on the right so they never shift as the name changes. */
-function MonthHeader({ month, onChange }: { month: string | null; onChange: (month: string) => void }) {
-  return (
-    <Stack direction="horizontal" justify="space-between" align="center" gap="normal">
-      <Heading as="h2" variant="medium" id="bills-heading" aria-live="polite">
-        {month ? capitalize(formatMonth(month)) : 'Faturas'}
-      </Heading>
-      {month && (
-        <ButtonGroup>
-          <IconButton icon={ChevronLeftIcon} aria-label="Mês anterior" onClick={() => onChange(shiftMonth(month, -1))} />
-          <IconButton icon={ChevronRightIcon} aria-label="Próximo mês" onClick={() => onChange(shiftMonth(month, 1))} />
-        </ButtonGroup>
-      )}
-    </Stack>
-  )
-}
-
 function NoCards() {
   const {
     actions: { navigate },
@@ -137,7 +119,7 @@ export function SummaryPanel() {
   return (
     <section aria-labelledby="bills-heading">
       <Stack gap="normal">
-        <MonthHeader month={month} onChange={actions.goToMonth} />
+        <MonthHeader id="bills-heading" month={month} fallback="Faturas" onChange={actions.goToMonth} />
 
         {error && <Banner variant="critical" title="Não foi possível carregar as faturas" description={error} />}
         {!summary && !error && <SummarySkeleton />}

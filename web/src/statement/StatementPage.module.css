@@ -1,0 +1,107 @@
+.page {
+  container-type: inline-size;
+}
+
+/* Mobile: payees card first, statement below. Wide: statement left, payees pinned on the right. */
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--base-size-24);
+}
+
+@container (min-width: 52rem) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr) 20rem;
+  }
+
+  .main {
+    grid-row: 1;
+    grid-column: 1;
+  }
+
+  .aside {
+    position: sticky;
+    top: var(--base-size-16);
+    grid-row: 1;
+    grid-column: 2;
+  }
+}
+
+.totals {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0;
+  gap: var(--base-size-8) var(--base-size-32);
+}
+
+.total {
+  display: flex;
+  flex-direction: column;
+  gap: var(--base-size-4);
+}
+
+.totalLabel {
+  margin: 0;
+  color: var(--fgColor-muted);
+  font-size: var(--text-body-size-small);
+}
+
+.totalValue {
+  margin: 0;
+  font-size: var(--text-title-size-small);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--base-text-weight-semibold);
+}
+
+.days {
+  display: flex;
+  flex-direction: column;
+  gap: var(--base-size-24);
+}
+
+.day {
+  display: flex;
+  flex-direction: column;
+  gap: var(--base-size-8);
+}
+
+.dayHeading {
+  margin: 0;
+  color: var(--fgColor-muted);
+  font-size: var(--text-body-size-small);
+  font-weight: var(--base-text-weight-semibold);
+}
+
+.inflow {
+  color: var(--fgColor-success);
+}
+
+.asideHeader {
+  display: flex;
+  flex-direction: column;
+  gap: var(--base-size-4);
+  margin-bottom: var(--base-size-8);
+}
+
+.asideTitle {
+  margin: 0;
+  font-size: var(--text-title-size-small);
+  font-weight: var(--base-text-weight-semibold);
+}
+
+.caption {
+  color: var(--fgColor-muted);
+  font-size: var(--text-body-size-small);
+}
+
+/* Long company names would push the card to 4+ lines; two are enough to recognize them (full name in the tooltip). */
+.payeeName {
+  display: -webkit-box;
+  overflow: hidden;
+  font-weight: var(--base-text-weight-semibold);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow-wrap: anywhere;
+}

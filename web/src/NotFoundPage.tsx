@@ -13,7 +13,7 @@ export function NotFoundPage() {
       </Blankslate.Visual>
       <Blankslate.Heading as="h2">Página não encontrada</Blankslate.Heading>
       <Blankslate.Description>Este endereço não existe no My Finance.</Blankslate.Description>
-      <Blankslate.PrimaryAction onClick={() => navigate(paths.bills)}>Ir para as faturas</Blankslate.PrimaryAction>
+      <Blankslate.PrimaryAction onClick={() => navigate(paths.statement)}>Ir para o extrato</Blankslate.PrimaryAction>
     </Blankslate>
   )
 }

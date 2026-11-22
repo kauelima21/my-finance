@@ -6,9 +6,11 @@ import { AppNav } from './AppNav'
 import { ItemsPanel } from './items/ItemsPanel'
 import { NotFoundPage } from './NotFoundPage'
 import { useRouter, type Route } from './router/router'
+import { StatementPage } from './statement/StatementPage'
 import { SummaryPanel } from './summary/SummaryPanel'
 
 const titles: Record<Route, string> = {
+  statement: 'Extrato',
   bills: 'Faturas',
   connections: 'Conexões',
   notFound: 'Página não encontrada',
@@ -21,6 +23,8 @@ function healthProblem(health: Health): string | null {
 
 function CurrentPage({ route }: { route: Route }) {
   switch (route) {
+    case 'statement':
+      return <StatementPage />
     case 'bills':
       return <SummaryPanel />
     case 'connections':
@@ -51,7 +55,7 @@ function App() {
   const problem = health ? healthProblem(health) : error
 
   return (
-    <PageLayout containerWidth="medium">
+    <PageLayout containerWidth="large">
       <PageLayout.Header>
         <Stack gap="normal">
           <Stack direction="horizontal" justify="space-between" align="center" wrap="wrap">

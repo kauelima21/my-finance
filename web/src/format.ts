@@ -14,3 +14,29 @@ export function shiftMonth(month: string, delta: number): string {
   const [year, m] = month.split('-').map(Number) as [number, number]
   return new Date(Date.UTC(year, m - 1 + delta, 1)).toISOString().slice(0, 7)
 }
+
+const weekdayDay = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
+const shortMonth = new Intl.DateTimeFormat('pt-BR', { month: 'short', timeZone: 'UTC' })
+
+/** `2026-11-21` → `Sexta-feira, 21 de novembro` */
+export function formatWeekday(date: string) {
+  const text = weekdayDay.format(new Date(`${date}T00:00:00Z`))
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}
+
+/** `2026-09`, `2026-11` → `set–nov` */
+export function formatMonthSpan(from: string, to: string) {
+  const name = (month: string) => shortMonth.format(new Date(`${month}-01T00:00:00Z`)).replace('.', '')
+  return `${name(from)}–${name(to)}`
+}
+
+/** Today's month (`YYYY-MM`) in the browser's time zone. */
+export function currentMonth() {
+  const now = new Date()
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
+}
+
+const signed = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', signDisplay: 'exceptZero' })
+
+/** `1000` → `+R$ 1.000,00`, `-30` → `-R$ 30,00` */
+export const formatSignedCurrency = (value: number) => signed.format(value)

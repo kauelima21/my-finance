@@ -1,4 +1,4 @@
-import { CreditCardIcon, PlugIcon } from '@primer/octicons-react'
+import { CreditCardIcon, ListUnorderedIcon, PlugIcon } from '@primer/octicons-react'
 import { UnderlineNav } from '@primer/react'
 import type { MouseEvent, KeyboardEvent } from 'react'
 import { useConnections } from './items/connections'
@@ -23,6 +23,14 @@ export function AppNav() {
 
   return (
     <UnderlineNav aria-label="Seções" variant="flush">
+      <UnderlineNav.Item
+        href={paths.statement}
+        icon={ListUnorderedIcon}
+        aria-current={current('statement')}
+        onSelect={go(paths.statement)}
+      >
+        Extrato
+      </UnderlineNav.Item>
       <UnderlineNav.Item href={paths.bills} icon={CreditCardIcon} aria-current={current('bills')} onSelect={go(paths.bills)}>
         Faturas
       </UnderlineNav.Item>
