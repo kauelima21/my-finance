@@ -3,7 +3,7 @@ import { z } from 'zod'
 const schema = z.object({
   PLUGGY_CLIENT_ID: z.string({ error: 'PLUGGY_CLIENT_ID não definido no .env' }).min(1, 'PLUGGY_CLIENT_ID não definido no .env'),
   PLUGGY_CLIENT_SECRET: z.string({ error: 'PLUGGY_CLIENT_SECRET não definido no .env' }).min(1, 'PLUGGY_CLIENT_SECRET não definido no .env'),
-  PLUGGY_ITEM_ID: z.string().optional(),
+  DATABASE_PATH: z.string().min(1).default('data/my-finance.db'),
   PORT: z.coerce.number().int().positive().default(3333),
 })
 

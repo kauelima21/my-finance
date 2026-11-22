@@ -12,10 +12,12 @@ Antes de dar algo como pronto, rodar `typecheck` e `build`.
 
 ## Arquitetura
 
-- Workspaces npm: `server/` (Hono + pluggy-sdk) e `web/` (Vite + React + TS).
+- Workspaces npm: `server/` (Hono + pluggy-sdk + SQLite) e `web/` (Vite + React + TS).
 - Toda rota da API fica sob `/api`. Em dev, o Vite faz proxy de `/api` para a API.
 - O `.env` fica na raiz, é carregado com `--env-file-if-exists=../.env` e validado com zod em `server/src/env.ts`. Variável nova entra no schema e no `.env.example`.
 - As credenciais da Pluggy ficam só no back. O front nunca chama a Pluggy.
+- Banco: `node:sqlite` (embutido no Node, sem ORM), em `server/data/` (fora do git). Migrations em `server/src/db/migrations.ts`: lista só de acréscimo, controlada por `PRAGMA user_version`. Nunca editar uma migration já aplicada; criar uma nova. O `node:sqlite` ainda é experimental, por isso os scripts usam `--disable-warning=ExperimentalWarning`.
+- Conexões (items da Pluggy) ficam na tabela `items`, cadastradas pela UI/`POST /api/items`. Antes de gravar, o back confere o item na Pluggy. Remover só apaga do banco local, nunca na Pluggy.
 
 ## Convenções
 
@@ -29,7 +31,8 @@ Antes de dar algo como pronto, rodar `typecheck` e `build`.
 
 ## Gotchas da Pluggy
 
-- **Não dá para listar items:** `GET /items` responde 405 e o `fetchAllItems()` do SDK falha. O ID do item vem do `.env`.
+- **Não dá para listar items:** `GET /items` responde 405 e o `fetchAllItems()` do SDK falha. Os IDs vêm do usuário e ficam no SQLite.
+- **O conector de toda conexão MeuPluggy se chama "MeuPluggy"**, então ele não identifica o banco. O nome exibido é o `label` do item (padrão: nome da conta corrente).
 - **`balance` de conta `CREDIT`:** pela documentação, é o saldo da fatura aberta, não a fatura a pagar no mês. Depois do fechamento, o valor certo é o `totalAmount` da fatura mais recente em `fetchCreditCardBills`. Em conectores Open Finance, `balance` é o limite usado e pode incluir parcelas futuras.
 - **`creditData.balanceDueDate` pode vir desatualizado** (vencimento já passado). `balanceCloseDate` vem `null` em Open Finance. Tratar todo campo de `creditData` como opcional.
 - **O MeuPluggy omite algumas transações de cartão** (PIX no crédito, antecipações) e algumas só aparecem nas primeiras sincronizações. Não reconstruir o total da fatura somando transações.
