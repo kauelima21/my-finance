@@ -1,5 +1,5 @@
 import { PlugIcon, PlusIcon } from '@primer/octicons-react'
-import { Banner, Button, CounterLabel, Heading, Stack, Text, useConfirm } from '@primer/react'
+import { Banner, Button, Heading, Stack, Text, useConfirm, VisuallyHidden } from '@primer/react'
 import { Blankslate } from '@primer/react/experimental'
 import { useState } from 'react'
 import type { Item } from '../api'
@@ -33,18 +33,14 @@ export function ItemsPanel() {
   return (
     <section aria-labelledby="connections-heading">
       <Stack gap="normal">
-        <Stack direction="horizontal" justify="space-between" align="end" wrap="wrap" gap="normal">
-          <Stack gap="condensed">
-            <Stack direction="horizontal" gap="condensed" align="center">
-              <Heading as="h2" variant="medium" id="connections-heading">
-                Conexões
-              </Heading>
-              {hasItems && <CounterLabel>{items.length}</CounterLabel>}
-            </Stack>
-            <Text size="small" style={{ color: 'var(--fgColor-muted)' }}>
-              Contas do MeuPluggy que alimentam o painel.
-            </Text>
-          </Stack>
+        {/* The tab already names this screen (with the count); the heading stays for assistive tech. */}
+        <VisuallyHidden>
+          <Heading as="h2" id="connections-heading">
+            Conexões
+          </Heading>
+        </VisuallyHidden>
+        <Stack direction="horizontal" justify="space-between" align="center" wrap="wrap" gap="normal">
+          <Text style={{ color: 'var(--fgColor-muted)' }}>Contas do MeuPluggy que alimentam as faturas.</Text>
           {hasItems && (
             <Button variant="primary" leadingVisual={PlusIcon} onClick={() => setAdding(true)}>
               Adicionar conexão

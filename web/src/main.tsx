@@ -6,12 +6,18 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
+import { ConnectionsProvider } from './items/ConnectionsProvider'
+import { RouterProvider } from './router/RouterProvider'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ThemeProvider colorMode="auto">
       <BaseStyles>
-        <App />
+        <RouterProvider>
+          <ConnectionsProvider>
+            <App />
+          </ConnectionsProvider>
+        </RouterProvider>
       </BaseStyles>
     </ThemeProvider>
   </StrictMode>,

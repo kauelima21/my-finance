@@ -1,15 +1,3 @@
-.monthNav {
-  display: flex;
-  align-items: center;
-  gap: var(--base-size-4);
-}
-
-.monthName {
-  min-width: 10.5em;
-  font-weight: var(--base-text-weight-semibold);
-  text-align: center;
-}
-
 .total {
   display: flex;
   flex-direction: column;

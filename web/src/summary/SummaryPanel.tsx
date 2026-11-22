@@ -1,7 +1,9 @@
 import { ChevronLeftIcon, ChevronRightIcon, CreditCardIcon } from '@primer/octicons-react'
-import { Banner, Heading, IconButton, Label, SkeletonBox, Stack } from '@primer/react'
+import { Banner, ButtonGroup, Heading, IconButton, Label, SkeletonBox, Stack } from '@primer/react'
+import { Blankslate } from '@primer/react/experimental'
 import type { CardSummary, Summary } from '../api'
 import { formatCurrency, formatDay, formatMonth, shiftMonth } from '../format'
+import { paths, useRouter } from '../router/router'
 import * as List from '../ui/List'
 import styles from './SummaryPanel.module.css'
 import { useSummary } from './useSummary'
@@ -18,7 +20,6 @@ function dueText(card: CardSummary) {
 }
 
 function totalNote(summary: Summary) {
-  if (summary.cards.length === 0) return 'Nenhum cartão nas conexões cadastradas.'
   if (summary.pending === 0) return 'Tudo pago.'
   const paid = summary.total - summary.pending
   if (summary.cards.some((card) => card.status === 'open')) {
@@ -79,25 +80,40 @@ function SummarySkeleton() {
   )
 }
 
-function MonthNav({ month, onChange }: { month: string; onChange: (month: string) => void }) {
+const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
+
+/** The month is the page title; the arrows sit apart on the right so they never shift as the name changes. */
+function MonthHeader({ month, onChange }: { month: string | null; onChange: (month: string) => void }) {
   return (
-    <div className={styles.monthNav}>
-      <IconButton
-        icon={ChevronLeftIcon}
-        variant="invisible"
-        aria-label="Mês anterior"
-        onClick={() => onChange(shiftMonth(month, -1))}
-      />
-      <span className={styles.monthName} aria-live="polite">
-        {formatMonth(month)}
-      </span>
-      <IconButton
-        icon={ChevronRightIcon}
-        variant="invisible"
-        aria-label="Próximo mês"
-        onClick={() => onChange(shiftMonth(month, 1))}
-      />
-    </div>
+    <Stack direction="horizontal" justify="space-between" align="center" gap="normal">
+      <Heading as="h2" variant="medium" id="bills-heading" aria-live="polite">
+        {month ? capitalize(formatMonth(month)) : 'Faturas'}
+      </Heading>
+      {month && (
+        <ButtonGroup>
+          <IconButton icon={ChevronLeftIcon} aria-label="Mês anterior" onClick={() => onChange(shiftMonth(month, -1))} />
+          <IconButton icon={ChevronRightIcon} aria-label="Próximo mês" onClick={() => onChange(shiftMonth(month, 1))} />
+        </ButtonGroup>
+      )}
+    </Stack>
+  )
+}
+
+function NoCards() {
+  const {
+    actions: { navigate },
+  } = useRouter()
+  return (
+    <Blankslate border spacious>
+      <Blankslate.Visual>
+        <CreditCardIcon size={24} />
+      </Blankslate.Visual>
+      <Blankslate.Heading as="h3">Nenhum cartão para mostrar</Blankslate.Heading>
+      <Blankslate.Description>
+        Os cartões vêm das suas conexões do MeuPluggy. Cadastre uma conexão para ver as faturas aqui.
+      </Blankslate.Description>
+      <Blankslate.PrimaryAction onClick={() => navigate(paths.connections)}>Ir para Conexões</Blankslate.PrimaryAction>
+    </Blankslate>
   )
 }
 
@@ -121,17 +137,14 @@ export function SummaryPanel() {
   return (
     <section aria-labelledby="bills-heading">
       <Stack gap="normal">
-        <Stack direction="horizontal" justify="space-between" align="center" wrap="wrap" gap="normal">
-          <Heading as="h2" variant="medium" id="bills-heading">
-            Faturas
-          </Heading>
-          {month && <MonthNav month={month} onChange={actions.goToMonth} />}
-        </Stack>
+        <MonthHeader month={month} onChange={actions.goToMonth} />
 
         {error && <Banner variant="critical" title="Não foi possível carregar as faturas" description={error} />}
         {!summary && !error && <SummarySkeleton />}
 
-        {summary && (
+        {summary && summary.cards.length === 0 && <NoCards />}
+
+        {summary && summary.cards.length > 0 && (
           <>
             <SummaryTotal summary={summary} />
             {summary.errors.map((failure) => (
@@ -142,13 +155,11 @@ export function SummaryPanel() {
                 description={`${failure.message}. O total acima não inclui os cartões dela.`}
               />
             ))}
-            {summary.cards.length > 0 && (
-              <List.Root>
-                {summary.cards.map((card) => (
-                  <CardRow key={card.accountId} card={card} />
-                ))}
-              </List.Root>
-            )}
+            <List.Root>
+              {summary.cards.map((card) => (
+                <CardRow key={card.accountId} card={card} />
+              ))}
+            </List.Root>
           </>
         )}
       </Stack>
