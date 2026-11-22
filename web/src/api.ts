@@ -100,6 +100,32 @@ export type ActiveInstallments = {
   errors: LoadFailure[]
 }
 
+export type ManualItem = {
+  id: number
+  label: string
+  amount: number
+  kind: 'monthly' | 'once'
+  month: string
+  payeeKey: string | null
+  createdAt: string
+}
+
+export type Projection = {
+  month: string
+  total: number
+  bills: { total: number; cards: CardSummary[]; errors: LoadFailure[] }
+  manual: { total: number; items: ManualItem[] }
+}
+
+export type Suggestion = Counterparty & {
+  monthly: { month: string; amount: number }[]
+  suggestedAmount: number
+}
+
+export type Suggestions = { from: string; to: string; suggestions: Suggestion[] }
+
+export type NewManualItem = { label: string; amount: number; kind: ManualItem['kind']; month: string; payeeKey?: string }
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`/api${path}`, {
     ...init,
@@ -120,6 +146,15 @@ export const api = {
   statement: (account: string, month: string) =>
     request<Statement>(`/statement?${new URLSearchParams({ account, month })}`),
   topPayees: (month: string) => request<TopPayees>(`/top-payees?${new URLSearchParams({ month })}`),
+  projection: (month: string) => request<Projection>(`/projection?${new URLSearchParams({ month })}`),
+  suggestions: () => request<Suggestions>('/suggestions'),
+  createManualItem: (input: NewManualItem) =>
+    request<ManualItem>('/manual-items', { method: 'POST', body: JSON.stringify(input) }),
+  updateManualItem: (id: number, changes: { label?: string; amount?: number }) =>
+    request<ManualItem>(`/manual-items/${id}`, { method: 'PATCH', body: JSON.stringify(changes) }),
+  deleteManualItem: (id: number) => request<void>(`/manual-items/${id}`, { method: 'DELETE' }),
+  dismissSuggestion: (key: string) =>
+    request<void>(`/suggestions/${encodeURIComponent(key)}/dismiss`, { method: 'POST' }),
   installments: () => request<ActiveInstallments>('/installments'),
   summary: (month?: string) => request<Summary>(month ? `/summary?month=${month}` : '/summary'),
   listItems: () => request<Item[]>('/items'),

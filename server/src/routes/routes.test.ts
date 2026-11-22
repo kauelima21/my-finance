@@ -22,7 +22,7 @@ const json = (method: string, payload: unknown) => ({
 })
 
 beforeEach(() => {
-  db.exec('DELETE FROM items')
+  db.exec('DELETE FROM items; DELETE FROM manual_items; DELETE FROM dismissed_suggestions')
   upsertItem({ id: ITEM_ID, label: 'Nubank', connectorName: 'MeuPluggy', status: 'UPDATED', lastUpdatedAt: null })
 })
 
@@ -116,6 +116,62 @@ describe('/api/installments', () => {
 
     assert.equal(res.status, 200)
     assert.deepEqual(await res.json(), { purchases: [], totals: { remaining: 0, paid: 0, nextMonth: 0 }, errors: [] })
+  })
+})
+
+describe('/api/manual-items and /api/projection', () => {
+  const create = (payload: unknown) => app.request('/api/manual-items', json('POST', payload))
+
+  it('projects monthly items from their start month on and one-off items only in their month', async () => {
+    db.exec('DELETE FROM items') // no cards: bills total 0 without calling Pluggy
+    assert.equal((await create({ label: 'Aluguel', amount: 1200, kind: 'monthly', month: '2026-12' })).status, 201)
+    await create({ label: 'IPVA', amount: 800.5, kind: 'once', month: '2027-01' })
+
+    const december = await body<{ total: number; manual: { items: { label: string }[] } }>(
+      await app.request('/api/projection?month=2026-12'),
+    )
+    const january = await body<{ total: number }>(await app.request('/api/projection?month=2027-01'))
+    const november = await body<{ total: number }>(await app.request('/api/projection?month=2026-11'))
+
+    assert.deepEqual([december.total, december.manual.items.map((i) => i.label)], [1200, ['Aluguel']])
+    assert.equal(january.total, 2000.5)
+    assert.equal(november.total, 0)
+  })
+
+  it('validates new items', async () => {
+    const res = await create({ label: '', amount: -5, kind: 'sometimes', month: '2026-13' })
+
+    assert.equal(res.status, 400)
+    const { error } = await body<ErrorBody>(res)
+    for (const message of ['Informe um nome', 'maior que zero', 'Escolha se repete', 'AAAA-MM']) assert.match(error, new RegExp(message))
+  })
+
+  it('edits and removes an item, and answers 404 for unknown ids', async () => {
+    const item = await body<{ id: number }>(await create({ label: 'Escola', amount: 900, kind: 'monthly', month: '2026-12' }))
+
+    const edited = await app.request(`/api/manual-items/${item.id}`, json('PATCH', { amount: 950 }))
+    assert.equal((await body<{ amount: number; label: string }>(edited)).amount, 950)
+    assert.equal((await app.request(`/api/manual-items/${item.id}`, { method: 'DELETE' })).status, 204)
+    assert.equal((await app.request(`/api/manual-items/${item.id}`, { method: 'DELETE' })).status, 404)
+    assert.equal((await app.request('/api/manual-items/abc', json('PATCH', { amount: 1 }))).status, 404)
+  })
+})
+
+describe('/api/suggestions', () => {
+  it('records a dismissed suggestion', async () => {
+    const res = await app.request('/api/suggestions/doc%3A123/dismiss', { method: 'POST' })
+
+    assert.equal(res.status, 204)
+    assert.equal((db.prepare('SELECT payee_key FROM dismissed_suggestions').get() as { payee_key: string }).payee_key, 'doc:123')
+  })
+
+  it('returns the last 3 complete months as the window', async () => {
+    db.exec('DELETE FROM items')
+    const res = await body<{ from: string; to: string; suggestions: unknown[] }>(await app.request('/api/suggestions'))
+
+    assert.equal(res.suggestions.length, 0)
+    assert.match(res.from, /^\d{4}-\d{2}$/)
+    assert.ok(res.from < res.to)
   })
 })
 

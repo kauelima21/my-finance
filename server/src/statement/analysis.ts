@@ -196,6 +196,24 @@ export function isOwnTransfer(tx: StatementTransactionInput, ownerDocuments: Rea
   return receiver !== '' && ownerDocuments.has(receiver)
 }
 
+/**
+ * Real spending in the window: outflows that are not card bill payments (already counted in the bills) nor
+ * transfers to yourself. Shared by every "who do I pay" analysis so they agree with each other.
+ */
+function* spending(
+  transactions: StatementTransactionInput[],
+  window: ReadonlySet<Month>,
+  ownerDocuments: ReadonlySet<string>,
+  billPayments: readonly KnownBillPayment[],
+): Generator<{ tx: StatementTransactionInput; month: Month }> {
+  for (const tx of transactions) {
+    if (tx.type !== 'DEBIT' || tx.amount === 0) continue
+    const month = localMonth(tx.date)
+    if (!window.has(month) || isCardBillPayment(tx, billPayments) || isOwnTransfer(tx, ownerDocuments)) continue
+    yield { tx, month }
+  }
+}
+
 /** Who received the most money across `months`, leaving out card bill payments and transfers to yourself. */
 export function topPayees(
   transactions: StatementTransactionInput[],
@@ -207,11 +225,7 @@ export function topPayees(
   const window = new Set(months)
   const groups = new Map<string, Payee & { latest: number }>()
 
-  for (const tx of transactions) {
-    if (tx.type !== 'DEBIT' || tx.amount === 0) continue
-    const month = localMonth(tx.date)
-    if (!window.has(month) || isCardBillPayment(tx, billPayments) || isOwnTransfer(tx, ownerDocuments)) continue
-
+  for (const { tx, month } of spending(transactions, window, ownerDocuments, billPayments)) {
     const counterparty = counterpartyOf(tx)
     const group = groups.get(counterparty.key) ?? {
       ...counterparty,
@@ -241,4 +255,51 @@ export function topPayees(
     }))
     .sort((a, b) => b.total - a.total)
     .slice(0, limit)
+}
+
+export type RecurringPayee = Counterparty & {
+  /** Amount paid in each month of the window, oldest first. */
+  monthly: { month: Month; amount: number }[]
+  /** Median of the monthly amounts: robust to one unusual month. */
+  suggestedAmount: number
+}
+
+function median(values: number[]): number {
+  const sorted = [...values].sort((a, b) => a - b)
+  const middle = Math.floor(sorted.length / 2)
+  return sorted.length % 2 ? sorted[middle]! : (sorted[middle - 1]! + sorted[middle]!) / 2
+}
+
+/**
+ * Payees you sent money to in every one of `months` (same document or name), as candidates for recurring
+ * expenses. Uses the same spending filter as `topPayees`, so card bill payments never come back as a
+ * "recurring Pix" and get counted twice next to the bills.
+ */
+export function recurringPayees(
+  transactions: StatementTransactionInput[],
+  months: Month[],
+  ownerDocuments: ReadonlySet<string>,
+  billPayments: readonly KnownBillPayment[] = [],
+): RecurringPayee[] {
+  const window = new Set(months)
+  const groups = new Map<string, { counterparty: Counterparty; latest: number; byMonth: Map<Month, number> }>()
+
+  for (const { tx, month } of spending(transactions, window, ownerDocuments, billPayments)) {
+    const counterparty = counterpartyOf(tx)
+    const group = groups.get(counterparty.key) ?? { counterparty, latest: 0, byMonth: new Map() }
+    group.byMonth.set(month, (group.byMonth.get(month) ?? 0) + Math.abs(tx.amount))
+    if (tx.date.getTime() > group.latest) {
+      group.latest = tx.date.getTime()
+      group.counterparty = counterparty
+    }
+    groups.set(counterparty.key, group)
+  }
+
+  return [...groups.values()]
+    .filter((group) => group.byMonth.size === window.size)
+    .map(({ counterparty, byMonth }) => {
+      const monthly = [...months].sort().map((month) => ({ month, amount: round(byMonth.get(month)!) }))
+      return { ...counterparty, monthly, suggestedAmount: round(median(monthly.map((m) => m.amount))) }
+    })
+    .sort((a, b) => b.suggestedAmount - a.suggestedAmount)
 }

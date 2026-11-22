@@ -5,6 +5,7 @@ import {
   cleanDescription,
   counterpartyOf,
   displayName,
+  recurringPayees,
   localDay,
   topPayees,
   type StatementTransactionInput,
@@ -154,5 +155,45 @@ describe('topPayees', () => {
 
     // Only the payment 14 days later (not a bill payment) remains.
     assert.deepEqual(result.map((p) => [p.total, p.count]), [[1234.56, 1]])
+  })
+})
+
+describe('recurringPayees', () => {
+  const months = ['2026-08', '2026-09', '2026-10']
+
+  it('keeps payees paid in every month and suggests the median monthly amount', () => {
+    const transactions = [
+      tx('2026-08-05T12:00:00Z', -1200, { receiverDoc: '1', receiverName: 'ALUGUEL' }),
+      tx('2026-09-05T12:00:00Z', -1200, { receiverDoc: '1', receiverName: 'ALUGUEL' }),
+      tx('2026-10-05T12:00:00Z', -1250, { receiverDoc: '1', receiverName: 'ALUGUEL' }),
+      // Two payments in one month add up for that month.
+      tx('2026-08-10T12:00:00Z', -50, { receiverDoc: '2', receiverName: 'Ana' }),
+      tx('2026-08-20T12:00:00Z', -50, { receiverDoc: '2', receiverName: 'Ana' }),
+      tx('2026-09-10T12:00:00Z', -300, { receiverDoc: '2', receiverName: 'Ana' }),
+      tx('2026-10-10T12:00:00Z', -80, { receiverDoc: '2', receiverName: 'Ana' }),
+      // Missing a month: not recurring.
+      tx('2026-08-11T12:00:00Z', -999, { receiverDoc: '3', receiverName: 'Bruno' }),
+      tx('2026-10-11T12:00:00Z', -999, { receiverDoc: '3', receiverName: 'Bruno' }),
+    ]
+
+    const result = recurringPayees(transactions, months, new Set([OWNER]))
+
+    assert.deepEqual(
+      result.map((p) => [p.name, p.suggestedAmount, p.monthly.map((m) => m.amount)]),
+      [
+        ['Aluguel', 1200, [1200, 1200, 1250]],
+        ['Ana', 100, [100, 300, 80]],
+      ],
+    )
+  })
+
+  it('never suggests card bill payments or transfers to yourself', () => {
+    const bill = (date: string) =>
+      tx(date, -1234.56, { receiverDoc: '10573521000191', receiverName: 'MERCADO PAGO' })
+    const transactions = [bill('2026-08-06T12:00:00Z'), bill('2026-09-06T12:00:00Z'), bill('2026-10-06T12:00:00Z')]
+    const billPayments = transactions.map((t) => ({ amount: 1234.56, date: t.date }))
+    const self = months.map((m) => tx(`${m}-07T12:00:00Z`, -100, { receiverDoc: OWNER }))
+
+    assert.deepEqual(recurringPayees([...transactions, ...self], months, new Set([OWNER]), billPayments), [])
   })
 })

@@ -5,7 +5,9 @@ import { listItems, type Item } from '../items/repository.js'
 import { pluggy } from '../pluggy.js'
 import {
   buildMonthStatement,
+  recurringPayees,
   topPayees,
+  type RecurringPayee,
   type KnownBillPayment,
   type MonthStatement,
   type Payee,
@@ -145,4 +147,15 @@ export async function getTopPayees(
   })
 
   return { from, to, payees: topPayees(transactions, months, owner, limit, billPayments), errors }
+}
+
+/** Payees paid in every one of `months` across all checking accounts (connections that fail are skipped). */
+export async function getRecurringPayees(months: Month[]): Promise<RecurringPayee[]> {
+  const sorted = [...months].sort()
+  const [{ accounts }, owner, billPayments] = await Promise.all([loadAccounts(), ownerDocuments(), knownBillPayments()])
+  const perAccount = await Promise.allSettled(
+    accounts.map((account) => loadTransactions(account.id, sorted[0]!, sorted.at(-1)!)),
+  )
+  const transactions = perAccount.flatMap((result) => (result.status === 'fulfilled' ? result.value : []))
+  return recurringPayees(transactions, months, owner, billPayments)
 }

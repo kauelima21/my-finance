@@ -6,13 +6,13 @@ import { AppNav, ConnectionsButton } from './AppNav'
 import { InstallmentsPage } from './installments/InstallmentsPage'
 import { ItemsPanel } from './items/ItemsPanel'
 import { NotFoundPage } from './NotFoundPage'
+import { ProjectionPage } from './projection/ProjectionPage'
 import { useRouter, type Route } from './router/router'
 import { StatementPage } from './statement/StatementPage'
-import { SummaryPanel } from './summary/SummaryPanel'
 
 const titles: Record<Route, string> = {
   statement: 'Extrato',
-  bills: 'Faturas',
+  projection: 'Projeção',
   installments: 'Parcelamentos',
   connections: 'Conexões',
   notFound: 'Página não encontrada',
@@ -27,8 +27,8 @@ function CurrentPage({ route }: { route: Route }) {
   switch (route) {
     case 'statement':
       return <StatementPage />
-    case 'bills':
-      return <SummaryPanel />
+    case 'projection':
+      return <ProjectionPage />
     case 'installments':
       return <InstallmentsPage />
     case 'connections':

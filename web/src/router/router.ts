@@ -2,15 +2,19 @@ import { createContext, use } from 'react'
 
 export const paths = {
   statement: '/',
-  bills: '/faturas',
+  projection: '/projecao',
   installments: '/parcelamentos',
   connections: '/conexoes',
 } as const
 
 export type Route = keyof typeof paths | 'notFound'
 
+/** Old addresses that still work. */
+const aliases: Record<string, keyof typeof paths> = { '/faturas': 'projection' }
+
 export function routeOf(pathname: string): Route {
   const normalized = pathname.replace(/\/+$/, '') || '/'
+  if (aliases[normalized]) return aliases[normalized]
   const match = (Object.keys(paths) as (keyof typeof paths)[]).find((route) => paths[route] === normalized)
   return match ?? 'notFound'
 }

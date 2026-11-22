@@ -55,3 +55,19 @@ const shortDate = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-d
 
 /** `2026-10-12` → `12/10/26` */
 export const formatShortDate = (date: string) => shortDate.format(new Date(`${date}T00:00:00Z`))
+
+/** Parses money typed in pt-BR ("1.200,50", "1200.5", "R$ 30") into a number; `null` when it is not a number. */
+export function parseAmount(text: string): number | null {
+  let clean = text.replace(/[^\d.,-]/g, '')
+  if (clean.includes(',')) clean = clean.replace(/\./g, '').replace(',', '.')
+  const value = Number(clean)
+  return clean && Number.isFinite(value) ? value : null
+}
+
+/** Value for an amount input: `1200.5` → `1.200,50`. */
+export const amountInput = (value: number) =>
+  value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+
+/** `2026-08` → `ago` */
+export const formatShortMonth = (month: string) =>
+  new Intl.DateTimeFormat('pt-BR', { month: 'short', timeZone: 'UTC' }).format(new Date(`${month}-01T00:00:00Z`)).replace('.', '')

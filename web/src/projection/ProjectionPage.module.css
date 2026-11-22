@@ -1,0 +1,74 @@
+.total {
+  display: flex;
+  flex-direction: column;
+  gap: var(--base-size-4);
+}
+
+.totalLabel {
+  margin: 0;
+  color: var(--fgColor-muted);
+  font-size: var(--text-body-size-medium);
+}
+
+.totalValue {
+  margin: 0;
+  font-size: var(--text-title-size-large);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--base-text-weight-semibold);
+  line-height: var(--text-title-lineHeight-large);
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  column-gap: var(--base-size-16);
+  color: var(--fgColor-muted);
+  font-size: var(--text-body-size-small);
+}
+
+.facts strong {
+  color: var(--fgColor-default);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--base-text-weight-semibold);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--base-size-8);
+}
+
+.sectionHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--base-size-8);
+}
+
+.sectionTitle {
+  margin: 0;
+  font-size: var(--text-title-size-small);
+  font-weight: var(--base-text-weight-semibold);
+}
+
+.sectionTotal {
+  color: var(--fgColor-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.caption {
+  margin: 0;
+  color: var(--fgColor-muted);
+  font-size: var(--text-body-size-small);
+}
+
+.suggestionActions {
+  display: flex;
+  align-items: center;
+  margin-top: var(--base-size-4);
+  gap: var(--base-size-4);
+}
