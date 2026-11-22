@@ -6,9 +6,25 @@ Painel pessoal de finanças. O back consome a API da Pluggy (conector MeuPluggy)
 
 - `npm run dev`: sobe a API (tsx watch, :3333) e o front (Vite, :5173) com concurrently
 - `npm run typecheck` / `npm run build`: rodam nos dois workspaces
+- `npm test`: testes do back (`node:test` via `tsx --test`, arquivos `*.test.ts` ao lado do código)
 - `npm run lint -w web`: oxlint
 
-Antes de dar algo como pronto, rodar `typecheck` e `build`.
+Antes de dar algo como pronto, rodar `test`, `typecheck` e `build`.
+
+## Skills do projeto (obrigatório)
+
+Instaladas em `.claude/skills/` (versões travadas em `skills-lock.json`). Invocar antes de escrever código na área correspondente:
+
+- **Back (`server/`)** → `nodejs-backend-patterns`. A skill foi escrita para Express e traz Redis, JWT, contêiner de DI, rate limit e CORS: **não** adotar isso aqui (app local, de um usuário, atrás do proxy do Vite; a prioridade é a stack enxuta). O que vale:
+  - Erros esperados lançam `AppError` e subclasses (`server/src/http/errors.ts`); o `errorHandler` global responde sempre `{ error }`. Rotas não fazem `try/catch` para montar resposta.
+  - Entrada validada com zod via `parseJson`/`parseQuery` (`server/src/http/handlers.ts`).
+  - Camadas: rota (HTTP fino) → serviço (regra de negócio, chamadas à Pluggy) → repositório (SQL).
+  - Toda rota nova ganha teste em `*.test.ts` com `app.request()` e `DATABASE_PATH=:memory:`, sem chamar a Pluggy.
+- **Front (`web/`)** → `vercel-composition-patterns`. O que vale:
+  - Estrutura repetida vira componente composto com `children` (ex.: `web/src/ui/List.tsx`, usado como `import * as List`). Nada de props booleanas para variar comportamento: criar variantes explícitas (ex.: `AddItemDialog` e `RenameItemDialog`).
+  - Estado compartilhado mora num provider com interface `{ state, actions }` (ex.: `ConnectionsProvider` + `useConnections` em `web/src/items/connections.ts`). A UI consome a interface, não a implementação; busca de dados fica em hooks (ex.: `useSummary`).
+  - React 19: `use(Context)` em vez de `useContext`, `<Context value>` em vez de `.Provider`, `ref` como prop (sem `forwardRef`).
+  - Contexto/hooks ficam em arquivo separado dos componentes, senão o fast refresh do Vite quebra (o oxlint avisa).
 
 ## Mudanças de tela (obrigatório)
 
@@ -35,7 +51,7 @@ Toda alteração visual em `web/` termina com este fluxo, antes de dar a tarefa 
 - UI com **Primer** (design system do GitHub): `@primer/react` v38+ (CSS Modules, sem styled-components), tokens de `@primer/primitives` e ícones de `@primer/octicons-react`. Usar os componentes do Primer (`Stack`, `PageLayout`, `Text`, `Label`, `Banner`…) em vez de CSS próprio. Se precisar de CSS, usar só os tokens semânticos (`var(--fgColor-muted)`, `var(--base-size-16)`…), sem hex nem px soltos.
 - Tema claro/escuro automático: `ThemeProvider colorMode="auto"` e os temas `light`/`dark` importados em `web/src/main.tsx`. O `<html>` do `web/index.html` precisa dos atributos `data-color-mode`/`data-light-theme`/`data-dark-theme`, e o fundo do `body` vem de `--bgColor-default` em `web/src/index.css`. Sem isso, no modo escuro o texto sai claro sobre fundo branco, porque o `ThemeProvider` só aplica o tema na `<div>` dele.
 - Layout (preferência do usuário): listas e formulários nunca dividem a mesma tela. Criar/editar abre num `Dialog`, acionado por um botão no cabeçalho da seção. As ações de cada linha (renomear, remover…) ficam num `ActionMenu` (⋯), não em cliques escondidos. Status só aparece quando pede atenção; o estado saudável não mostra selo.
-- CSS próprio, quando inevitável, vai em CSS Module ao lado do componente (ex.: `ConnectionList.module.css`).
+- CSS próprio, quando inevitável, vai em CSS Module ao lado do componente (ex.: `SummaryPanel.module.css`). Listas em caixa com borda reusam `web/src/ui/List.module.css`.
 - Componentes em `@primer/react/deprecated` (ex.: `Flash`) não devem ser usados; preferir o substituto (ex.: `Banner`).
 - Código em inglês; textos da UI, docs e conversa em pt-BR.
 
@@ -43,7 +59,11 @@ Toda alteração visual em `web/` termina com este fluxo, antes de dar a tarefa 
 
 - **Não dá para listar items:** `GET /items` responde 405 e o `fetchAllItems()` do SDK falha. Os IDs vêm do usuário e ficam no SQLite.
 - **O conector de toda conexão MeuPluggy se chama "MeuPluggy"**, então ele não identifica o banco. O nome exibido é o `label` do item (padrão: nome da conta corrente).
-- **`balance` de conta `CREDIT`:** pela documentação, é o saldo da fatura aberta, não a fatura a pagar no mês. Depois do fechamento, o valor certo é o `totalAmount` da fatura mais recente em `fetchCreditCardBills`. Em conectores Open Finance, `balance` é o limite usado e pode incluir parcelas futuras.
-- **`creditData.balanceDueDate` pode vir desatualizado** (vencimento já passado). `balanceCloseDate` vem `null` em Open Finance. Tratar todo campo de `creditData` como opcional.
-- **O MeuPluggy omite algumas transações de cartão** (PIX no crédito, antecipações) e algumas só aparecem nas primeiras sincronizações. Não reconstruir o total da fatura somando transações.
+- **`balance` de conta `CREDIT` é o limite usado** (`creditLimit − availableCreditLimit`), com parcelas futuras. Não usar como valor de fatura.
+- **`fetchCreditCardBills` só traz faturas fechadas**, com `payments` (dá para saber se foi paga). A fatura aberta não vem pronta.
+- **Fatura do mês** (`server/src/cards/billing.ts`): fatura fechada com vencimento no mês → `totalAmount`. Senão, previsão = soma das transações com `creditCardMetadata.billForecastDate` igual ao mês (`YYYY-MM`, mês de vencimento) e sem `billId`. Parcelas futuras já vêm como transações `PENDING` com o mês certo. Validado contra faturas fechadas: a soma bate ao centavo.
+- **Na previsão, ignorar o pagamento da fatura anterior**, que entra como crédito no ciclo seguinte. Cada conector marca de um jeito (`operationType: PAGAMENTO_FATURA`, categoria `Credit card payment` ou, no Itaú, "PAGAMENTO COM SALDO" como Transfers): ver `isBillPayment`. Estornos de verdade continuam abatendo.
+- **`creditData.balanceDueDate` fica desatualizado** (aponta a fatura já vencida) e `balanceCloseDate` vem `null`. O vencimento futuro é estimado pelo dia da última fatura fechada.
+- **O MeuPluggy omite algumas transações** (PIX no crédito, antecipações) e algumas só aparecem nas primeiras sincronizações. A previsão da fatura aberta pode ficar abaixo do real; a fatura fechada (`totalAmount`) é sempre a fonte de verdade.
+- **Filtro de data em transações:** `fetchAllTransactions` usa `dateFrom`/`dateTo`. Passar `from` dá 400.
 - **O `tsx watch` não recarrega o `.env`.** Depois de mudar o arquivo, reiniciar o `npm run dev`.

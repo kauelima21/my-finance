@@ -1,7 +1,7 @@
 import { KebabHorizontalIcon, PencilIcon, PlugIcon, TrashIcon } from '@primer/octicons-react'
 import { ActionList, ActionMenu, IconButton, Label, RelativeTime, SkeletonBox } from '@primer/react'
 import type { Item } from '../api'
-import styles from './ConnectionList.module.css'
+import * as List from '../ui/List'
 
 // Pluggy item statuses that need the user's attention. UPDATED is the healthy state and shows nothing.
 const statusLabels: Record<string, string> = {
@@ -19,22 +19,22 @@ type Props = {
 
 export function ConnectionList({ items, onRename, onRemove }: Props) {
   return (
-    <ul className={styles.list}>
+    <List.Root>
       {items.map((item) => (
-        <li key={item.id} className={styles.row}>
-          <span className={styles.avatar} aria-hidden="true">
+        <List.Item key={item.id}>
+          <List.Avatar>
             <PlugIcon size={16} />
-          </span>
-          <div className={styles.body}>
-            <div className={styles.title}>
-              <span className={styles.name}>{item.label}</span>
+          </List.Avatar>
+          <List.Body>
+            <List.Title>
+              <List.Name>{item.label}</List.Name>
               {item.status !== 'UPDATED' && (
                 <Label variant={item.status === 'UPDATING' ? 'accent' : 'attention'}>
                   {statusLabels[item.status] ?? item.status}
                 </Label>
               )}
-            </div>
-            <div className={styles.meta}>
+            </List.Title>
+            <List.Meta>
               <span>
                 {item.lastUpdatedAt ? (
                   <>
@@ -44,11 +44,9 @@ export function ConnectionList({ items, onRename, onRemove }: Props) {
                   'Nunca sincronizada'
                 )}
               </span>
-              <span className={styles.id} title={item.id}>
-                {item.id.slice(0, 8)}
-              </span>
-            </div>
-          </div>
+              <List.Code title={item.id}>{item.id.slice(0, 8)}</List.Code>
+            </List.Meta>
+          </List.Body>
           <ActionMenu>
             <ActionMenu.Anchor>
               <IconButton icon={KebabHorizontalIcon} variant="invisible" aria-label={`Ações de ${item.label}`} />
@@ -71,24 +69,24 @@ export function ConnectionList({ items, onRename, onRemove }: Props) {
               </ActionList>
             </ActionMenu.Overlay>
           </ActionMenu>
-        </li>
+        </List.Item>
       ))}
-    </ul>
+    </List.Root>
   )
 }
 
 export function ConnectionListSkeleton() {
   return (
-    <ul className={styles.list} aria-busy="true" aria-label="Carregando conexões">
+    <List.Root aria-busy="true" aria-label="Carregando conexões">
       {[0, 1, 2].map((key) => (
-        <li key={key} className={styles.row}>
+        <List.Item key={key}>
           <SkeletonBox width="var(--base-size-32)" height="var(--base-size-32)" />
-          <div className={styles.body}>
+          <List.Body>
             <SkeletonBox width="40%" height="var(--base-size-16)" />
             <SkeletonBox width="25%" height="var(--base-size-12)" />
-          </div>
-        </li>
+          </List.Body>
+        </List.Item>
       ))}
-    </ul>
+    </List.Root>
   )
 }

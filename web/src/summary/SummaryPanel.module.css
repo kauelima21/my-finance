@@ -1,0 +1,35 @@
+.monthNav {
+  display: flex;
+  align-items: center;
+  gap: var(--base-size-4);
+}
+
+.monthName {
+  min-width: 10.5em;
+  font-weight: var(--base-text-weight-semibold);
+  text-align: center;
+}
+
+.total {
+  display: flex;
+  flex-direction: column;
+  gap: var(--base-size-4);
+}
+
+.totalLabel {
+  color: var(--fgColor-muted);
+  font-size: var(--text-body-size-medium);
+}
+
+.totalValue {
+  margin: 0;
+  font-size: var(--text-title-size-large);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--base-text-weight-semibold);
+  line-height: var(--text-title-lineHeight-large);
+}
+
+.totalNote {
+  color: var(--fgColor-muted);
+  font-size: var(--text-body-size-small);
+}

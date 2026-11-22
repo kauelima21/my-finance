@@ -1,14 +1,15 @@
 import { Dialog, FormControl, TextInput } from '@primer/react'
 import { useRef, useState } from 'react'
 import { api, type Item } from '../api'
+import { useConnections } from './connections'
 
 type Props = {
   item: Item
   onClose: () => void
-  onRenamed: (item: Item) => void
 }
 
-export function RenameItemDialog({ item, onClose, onRenamed }: Props) {
+export function RenameItemDialog({ item, onClose }: Props) {
+  const { actions } = useConnections()
   const [label, setLabel] = useState(item.label)
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
@@ -18,7 +19,7 @@ export function RenameItemDialog({ item, onClose, onRenamed }: Props) {
     setSaving(true)
     setError(null)
     try {
-      onRenamed(await api.renameItem(item.id, label.trim()))
+      actions.save(await api.renameItem(item.id, label.trim()))
       onClose()
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err))

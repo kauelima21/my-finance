@@ -1,33 +1,23 @@
 import { PlugIcon, PlusIcon } from '@primer/octicons-react'
 import { Banner, Button, CounterLabel, Heading, Stack, Text, useConfirm } from '@primer/react'
 import { Blankslate } from '@primer/react/experimental'
-import { useEffect, useState } from 'react'
-import { api, type Item } from '../api'
+import { useState } from 'react'
+import type { Item } from '../api'
 import { AddItemDialog } from './AddItemDialog'
 import { ConnectionList, ConnectionListSkeleton } from './ConnectionList'
+import { useConnections } from './connections'
 import { RenameItemDialog } from './RenameItemDialog'
 
-const byLabel = (a: Item, b: Item) => a.label.localeCompare(b.label, 'pt-BR')
-
 export function ItemsPanel() {
-  const [items, setItems] = useState<Item[] | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const {
+    state: { items, error },
+    actions,
+  } = useConnections()
   const [adding, setAdding] = useState(false)
   const [renaming, setRenaming] = useState<Item | null>(null)
   const confirm = useConfirm()
 
-  useEffect(() => {
-    api
-      .listItems()
-      .then(setItems)
-      .catch((err: unknown) => setError(err instanceof Error ? err.message : String(err)))
-  }, [])
-
-  function upsert(item: Item) {
-    setItems((current) => [...(current ?? []).filter((i) => i.id !== item.id), item].sort(byLabel))
-  }
-
-  async function remove(item: Item) {
+  async function confirmRemove(item: Item) {
     const confirmed = await confirm({
       title: `Remover ${item.label}?`,
       content: 'A conexão sai só deste app. No MeuPluggy e na Pluggy ela continua ativa.',
@@ -35,13 +25,7 @@ export function ItemsPanel() {
       cancelButtonContent: 'Cancelar',
       confirmButtonType: 'danger',
     })
-    if (!confirmed) return
-    try {
-      await api.deleteItem(item.id)
-      setItems((current) => (current ?? []).filter((i) => i.id !== item.id))
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
-    }
+    if (confirmed) await actions.remove(item)
   }
 
   const hasItems = items !== null && items.length > 0
@@ -68,7 +52,7 @@ export function ItemsPanel() {
           )}
         </Stack>
 
-        {error && <Banner variant="critical" title="Erro" description={error} onDismiss={() => setError(null)} />}
+        {error && <Banner variant="critical" title="Erro" description={error} onDismiss={actions.dismissError} />}
 
         {items === null && !error && <ConnectionListSkeleton />}
 
@@ -85,11 +69,11 @@ export function ItemsPanel() {
           </Blankslate>
         )}
 
-        {hasItems && <ConnectionList items={items} onRename={setRenaming} onRemove={remove} />}
+        {hasItems && <ConnectionList items={items} onRename={setRenaming} onRemove={confirmRemove} />}
       </Stack>
 
-      {adding && <AddItemDialog onClose={() => setAdding(false)} onAdded={upsert} />}
-      {renaming && <RenameItemDialog item={renaming} onClose={() => setRenaming(null)} onRenamed={upsert} />}
+      {adding && <AddItemDialog onClose={() => setAdding(false)} />}
+      {renaming && <RenameItemDialog item={renaming} onClose={() => setRenaming(null)} />}
     </section>
   )
 }

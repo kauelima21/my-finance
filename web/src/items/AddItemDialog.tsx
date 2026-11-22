@@ -1,15 +1,14 @@
 import { Dialog, FormControl, Stack, TextInput } from '@primer/react'
 import { useRef, useState, type FormEvent } from 'react'
-import { api, type Item } from '../api'
+import { api } from '../api'
+import { useConnections } from './connections'
 
-type Props = {
-  onClose: () => void
-  onAdded: (item: Item) => void
-}
+type Props = { onClose: () => void }
 
 const FORM_ID = 'add-item-form'
 
-export function AddItemDialog({ onClose, onAdded }: Props) {
+export function AddItemDialog({ onClose }: Props) {
+  const { actions } = useConnections()
   const [id, setId] = useState('')
   const [label, setLabel] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -22,7 +21,7 @@ export function AddItemDialog({ onClose, onAdded }: Props) {
     setSaving(true)
     setError(null)
     try {
-      onAdded(await api.createItem({ id: id.trim(), label: label.trim() || undefined }))
+      actions.save(await api.createItem({ id: id.trim(), label: label.trim() || undefined }))
       onClose()
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err))

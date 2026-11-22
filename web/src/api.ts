@@ -13,6 +13,31 @@ export type Item = {
   createdAt: string
 }
 
+export type BillStatus = 'paid' | 'due' | 'open'
+
+export type CardSummary = {
+  accountId: string
+  itemId: string
+  itemLabel: string
+  name: string
+  number: string | null
+  brand: string | null
+  status: BillStatus
+  amount: number
+  paidAmount: number
+  minimumPayment: number | null
+  dueDate: string | null
+  dueDateEstimated: boolean
+}
+
+export type Summary = {
+  month: string
+  total: number
+  pending: number
+  cards: CardSummary[]
+  errors: { itemId: string; itemLabel: string; message: string }[]
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`/api${path}`, {
     ...init,
@@ -29,6 +54,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 export const api = {
   health: () => request<Health>('/health'),
+  summary: (month?: string) => request<Summary>(month ? `/summary?month=${month}` : '/summary'),
   listItems: () => request<Item[]>('/items'),
   createItem: (input: { id: string; label?: string }) =>
     request<Item>('/items', { method: 'POST', body: JSON.stringify(input) }),

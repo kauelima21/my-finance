@@ -2,7 +2,9 @@ import { CheckCircleFillIcon } from '@primer/octicons-react'
 import { Banner, Heading, PageLayout, Stack, Text } from '@primer/react'
 import { useEffect, useState } from 'react'
 import { api, type Health } from './api'
+import { ConnectionsProvider } from './items/ConnectionsProvider'
 import { ItemsPanel } from './items/ItemsPanel'
+import { SummaryPanel } from './summary/SummaryPanel'
 
 function healthProblem(health: Health): string | null {
   const failing = [health.pluggy === 'error' && 'Pluggy', health.database === 'error' && 'banco local'].filter(Boolean)
@@ -44,7 +46,10 @@ function App() {
       <PageLayout.Content>
         <Stack gap="spacious">
           {problem && <Banner variant="critical" title="Algo está fora do ar" description={problem} />}
-          <ItemsPanel />
+          <ConnectionsProvider>
+            <SummaryPanel />
+            <ItemsPanel />
+          </ConnectionsProvider>
         </Stack>
       </PageLayout.Content>
     </PageLayout>

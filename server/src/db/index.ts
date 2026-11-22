@@ -4,10 +4,17 @@ import { DatabaseSync } from 'node:sqlite'
 import { env } from '../env.js'
 import { migrations } from './migrations.js'
 
-const path = resolve(env.DATABASE_PATH)
-mkdirSync(dirname(path), { recursive: true })
+const IN_MEMORY = ':memory:'
 
-export const db = new DatabaseSync(path)
+function openDatabase(location: string) {
+  if (location === IN_MEMORY) return new DatabaseSync(IN_MEMORY)
+  const path = resolve(location)
+  mkdirSync(dirname(path), { recursive: true })
+  return new DatabaseSync(path)
+}
+
+/** `DATABASE_PATH=:memory:` keeps everything in memory (used by the route tests). */
+export const db = openDatabase(env.DATABASE_PATH)
 db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;')
 
 function migrate() {
