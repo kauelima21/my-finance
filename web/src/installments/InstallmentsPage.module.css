@@ -1,0 +1,48 @@
+.summary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--base-size-4);
+}
+
+.label {
+  margin: 0;
+  color: var(--fgColor-muted);
+  font-size: var(--text-body-size-medium);
+}
+
+.value {
+  margin: 0;
+  font-size: var(--text-title-size-large);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--base-text-weight-semibold);
+  line-height: var(--text-title-lineHeight-large);
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  column-gap: var(--base-size-16);
+  color: var(--fgColor-muted);
+  font-size: var(--text-body-size-small);
+}
+
+.facts strong {
+  color: var(--fgColor-default);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--base-text-weight-semibold);
+}
+
+.progress {
+  max-width: 14rem;
+  margin-top: var(--base-size-4);
+}
+
+.trailingNote {
+  color: var(--fgColor-muted);
+  font-size: var(--text-body-size-small);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

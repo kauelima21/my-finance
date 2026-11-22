@@ -40,3 +40,18 @@ const signed = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BR
 
 /** `1000` → `+R$ 1.000,00`, `-30` → `−R$ 30,00` (true minus sign, same width as the plus). */
 export const formatSignedCurrency = (value: number) => signed.format(value).replace('-', '\u2212')
+
+const monthYear = new Intl.DateTimeFormat('pt-BR', { month: 'short', year: 'numeric', timeZone: 'UTC' })
+
+/** `2027-07` → `jul/2027` */
+export const formatMonthYear = (month: string) =>
+  monthYear
+    .formatToParts(new Date(`${month}-01T00:00:00Z`))
+    .filter((part) => part.type === 'month' || part.type === 'year')
+    .map((part) => part.value.replace('.', ''))
+    .join('/')
+
+const shortDate = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit', timeZone: 'UTC' })
+
+/** `2026-10-12` → `12/10/26` */
+export const formatShortDate = (date: string) => shortDate.format(new Date(`${date}T00:00:00Z`))

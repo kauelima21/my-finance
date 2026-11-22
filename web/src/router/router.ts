@@ -3,6 +3,7 @@ import { createContext, use } from 'react'
 export const paths = {
   statement: '/',
   bills: '/faturas',
+  installments: '/parcelamentos',
   connections: '/conexoes',
 } as const
 

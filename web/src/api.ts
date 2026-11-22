@@ -75,6 +75,31 @@ export type Payee = Counterparty & { total: number; count: number; months: strin
 
 export type TopPayees = { from: string; to: string; payees: Payee[]; errors: LoadFailure[] }
 
+export type Installment = {
+  key: string
+  accountId: string
+  itemLabel: string
+  cardName: string
+  cardNumber: string | null
+  description: string
+  purchaseDate: string
+  totalInstallments: number
+  installmentAmount: number
+  paidCount: number
+  remainingCount: number
+  paidAmount: number
+  remainingAmount: number
+  totalAmount: number
+  nextMonth: string | null
+  lastMonth: string | null
+}
+
+export type ActiveInstallments = {
+  purchases: Installment[]
+  totals: { remaining: number; paid: number; nextMonth: number }
+  errors: LoadFailure[]
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`/api${path}`, {
     ...init,
@@ -95,6 +120,7 @@ export const api = {
   statement: (account: string, month: string) =>
     request<Statement>(`/statement?${new URLSearchParams({ account, month })}`),
   topPayees: (month: string) => request<TopPayees>(`/top-payees?${new URLSearchParams({ month })}`),
+  installments: () => request<ActiveInstallments>('/installments'),
   summary: (month?: string) => request<Summary>(month ? `/summary?month=${month}` : '/summary'),
   listItems: () => request<Item[]>('/items'),
   createItem: (input: { id: string; label?: string }) =>

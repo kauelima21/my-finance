@@ -1,5 +1,5 @@
-import { CreditCardIcon, ListUnorderedIcon, PlugIcon } from '@primer/octicons-react'
-import { UnderlineNav } from '@primer/react'
+import { CreditCardIcon, ListUnorderedIcon, PlugIcon, StackIcon } from '@primer/octicons-react'
+import { IconButton, UnderlineNav } from '@primer/react'
 import type { MouseEvent, KeyboardEvent } from 'react'
 import { useConnections } from './items/connections'
 import { paths, useRouter, type Route } from './router/router'
@@ -9,9 +9,6 @@ export function AppNav() {
     state: { route },
     actions: { navigate },
   } = useRouter()
-  const {
-    state: { items },
-  } = useConnections()
 
   // Keep real hrefs (open in new tab still works) but navigate in-app on a plain click.
   const go = (path: string) => (event: MouseEvent | KeyboardEvent) => {
@@ -35,14 +32,38 @@ export function AppNav() {
         Faturas
       </UnderlineNav.Item>
       <UnderlineNav.Item
-        href={paths.connections}
-        icon={PlugIcon}
-        counter={items?.length}
-        aria-current={current('connections')}
-        onSelect={go(paths.connections)}
+        href={paths.installments}
+        icon={StackIcon}
+        aria-current={current('installments')}
+        onSelect={go(paths.installments)}
       >
-        Conexões
+        Parcelamentos
       </UnderlineNav.Item>
     </UnderlineNav>
+  )
+}
+
+/**
+ * Connections are settings, visited rarely: they live in the header instead of a tab, which keeps the
+ * primary tabs fitting on a phone (Primer's overflow menu is labelled "More" with no translation).
+ */
+export function ConnectionsButton() {
+  const {
+    state: { route },
+    actions: { navigate },
+  } = useRouter()
+  const {
+    state: { items },
+  } = useConnections()
+  const count = items?.length
+  const label = count === undefined ? 'Conexões' : `Conexões (${count})`
+  return (
+    <IconButton
+      icon={PlugIcon}
+      variant={route === 'connections' ? 'default' : 'invisible'}
+      aria-label={label}
+      aria-current={route === 'connections' ? 'page' : undefined}
+      onClick={() => navigate(paths.connections)}
+    />
   )
 }

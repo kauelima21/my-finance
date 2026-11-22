@@ -2,6 +2,7 @@ import { Hono } from 'hono'
 import { logger } from 'hono/logger'
 import { errorHandler, notFoundHandler } from './http/handlers.js'
 import { health } from './routes/health.js'
+import { installments } from './routes/installments.js'
 import { items } from './routes/items.js'
 import { accounts, statement, topPayees } from './routes/statement.js'
 import { summary } from './routes/summary.js'
@@ -15,5 +16,6 @@ export const app = new Hono()
   .route('/accounts', accounts)
   .route('/statement', statement)
   .route('/top-payees', topPayees)
+  .route('/installments', installments)
   .onError(errorHandler)
   .notFound(notFoundHandler)

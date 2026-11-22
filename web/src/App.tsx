@@ -2,7 +2,8 @@ import { CheckCircleFillIcon } from '@primer/octicons-react'
 import { Banner, Heading, PageLayout, Stack, Text } from '@primer/react'
 import { useEffect, useState } from 'react'
 import { api, type Health } from './api'
-import { AppNav } from './AppNav'
+import { AppNav, ConnectionsButton } from './AppNav'
+import { InstallmentsPage } from './installments/InstallmentsPage'
 import { ItemsPanel } from './items/ItemsPanel'
 import { NotFoundPage } from './NotFoundPage'
 import { useRouter, type Route } from './router/router'
@@ -12,6 +13,7 @@ import { SummaryPanel } from './summary/SummaryPanel'
 const titles: Record<Route, string> = {
   statement: 'Extrato',
   bills: 'Faturas',
+  installments: 'Parcelamentos',
   connections: 'Conexões',
   notFound: 'Página não encontrada',
 }
@@ -27,6 +29,8 @@ function CurrentPage({ route }: { route: Route }) {
       return <StatementPage />
     case 'bills':
       return <SummaryPanel />
+    case 'installments':
+      return <InstallmentsPage />
     case 'connections':
       return <ItemsPanel />
     case 'notFound':
@@ -62,16 +66,19 @@ function App() {
             <Heading as="h1" variant="large">
               My Finance
             </Heading>
-            {health && !problem && (
-              <Stack direction="horizontal" gap="condensed" align="center">
-                <span style={{ color: 'var(--fgColor-success)', display: 'flex' }}>
-                  <CheckCircleFillIcon size={16} />
-                </span>
-                <Text size="small" style={{ color: 'var(--fgColor-muted)' }}>
-                  Pluggy conectada
-                </Text>
-              </Stack>
-            )}
+            <Stack direction="horizontal" gap="normal" align="center">
+              {health && !problem && (
+                <Stack direction="horizontal" gap="condensed" align="center">
+                  <span style={{ color: 'var(--fgColor-success)', display: 'flex' }}>
+                    <CheckCircleFillIcon size={16} />
+                  </span>
+                  <Text size="small" style={{ color: 'var(--fgColor-muted)' }}>
+                    Pluggy conectada
+                  </Text>
+                </Stack>
+              )}
+              <ConnectionsButton />
+            </Stack>
           </Stack>
           <AppNav />
         </Stack>

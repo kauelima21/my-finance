@@ -109,6 +109,16 @@ describe('/api/top-payees', () => {
   })
 })
 
+describe('/api/installments', () => {
+  it('returns no purchases when there are no connections', async () => {
+    db.exec('DELETE FROM items')
+    const res = await app.request('/api/installments')
+
+    assert.equal(res.status, 200)
+    assert.deepEqual(await res.json(), { purchases: [], totals: { remaining: 0, paid: 0, nextMonth: 0 }, errors: [] })
+  })
+})
+
 describe('unknown routes', () => {
   it('answer with the JSON error shape', async () => {
     const res = await app.request('/api/nope')

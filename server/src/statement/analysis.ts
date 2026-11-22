@@ -86,7 +86,8 @@ export function displayName(name: string): string {
     .map((word, index) => {
       if (word.includes('.')) return word.toUpperCase() // abbreviations: S.A., LTDA.
       if (index > 0 && LOWERCASE_WORDS.has(word)) return word
-      return word.charAt(0).toUpperCase() + word.slice(1)
+      // Card feeds glue processor and merchant with "*" ("MERCADOLIVRE*LOJA"): capitalize both sides.
+      return word.replace(/(^|\*)(\p{L})/gu, (_, before: string, letter: string) => before + letter.toUpperCase())
     })
     .join(' ')
 }
