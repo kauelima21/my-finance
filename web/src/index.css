@@ -1,0 +1,6 @@
+/* Primer só pinta os componentes; o fundo da página vem do token do tema ativo. */
+body {
+  margin: 0;
+  background-color: var(--bgColor-default);
+  color: var(--fgColor-default);
+}

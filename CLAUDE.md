@@ -1,0 +1,36 @@
+# My Finance
+
+Painel pessoal de finanças. O back consome a API da Pluggy (conector MeuPluggy) e o front mostra os dados. Projeto pessoal, sem relação com a TOTVS: as trilhas, o Jira e as regras de CHANGELOG do CLAUDE.md global não se aplicam aqui.
+
+## Comandos
+
+- `npm run dev`: sobe a API (tsx watch, :3333) e o front (Vite, :5173) com concurrently
+- `npm run typecheck` / `npm run build`: rodam nos dois workspaces
+- `npm run lint -w web`: oxlint
+
+Antes de dar algo como pronto, rodar `typecheck` e `build`.
+
+## Arquitetura
+
+- Workspaces npm: `server/` (Hono + pluggy-sdk) e `web/` (Vite + React + TS).
+- Toda rota da API fica sob `/api`. Em dev, o Vite faz proxy de `/api` para a API.
+- O `.env` fica na raiz, é carregado com `--env-file-if-exists=../.env` e validado com zod em `server/src/env.ts`. Variável nova entra no schema e no `.env.example`.
+- As credenciais da Pluggy ficam só no back. O front nunca chama a Pluggy.
+
+## Convenções
+
+- Node e npm. Não usar Bun nem pnpm (escolha do usuário).
+- Back em ESM com `module: NodeNext`: imports relativos levam a extensão `.js`.
+- Nada de Next.js nem libs pesadas. A prioridade é um `node_modules` enxuto.
+- UI com **Primer** (design system do GitHub): `@primer/react` v38+ (CSS Modules, sem styled-components), tokens de `@primer/primitives` e ícones de `@primer/octicons-react`. Usar os componentes do Primer (`Stack`, `PageLayout`, `Text`, `Label`, `Banner`…) em vez de CSS próprio. Se precisar de CSS, usar só os tokens semânticos (`var(--fgColor-muted)`, `var(--base-size-16)`…), sem hex nem px soltos.
+- Tema claro/escuro automático: `ThemeProvider colorMode="auto"` e os temas `light`/`dark` importados em `web/src/main.tsx`. O `<html>` do `web/index.html` precisa dos atributos `data-color-mode`/`data-light-theme`/`data-dark-theme`, e o fundo do `body` vem de `--bgColor-default` em `web/src/index.css`. Sem isso, no modo escuro o texto sai claro sobre fundo branco, porque o `ThemeProvider` só aplica o tema na `<div>` dele.
+- Componentes em `@primer/react/deprecated` (ex.: `Flash`) não devem ser usados; preferir o substituto (ex.: `Banner`).
+- Código em inglês; textos da UI, docs e conversa em pt-BR.
+
+## Gotchas da Pluggy
+
+- **Não dá para listar items:** `GET /items` responde 405 e o `fetchAllItems()` do SDK falha. O ID do item vem do `.env`.
+- **`balance` de conta `CREDIT`:** pela documentação, é o saldo da fatura aberta, não a fatura a pagar no mês. Depois do fechamento, o valor certo é o `totalAmount` da fatura mais recente em `fetchCreditCardBills`. Em conectores Open Finance, `balance` é o limite usado e pode incluir parcelas futuras.
+- **`creditData.balanceDueDate` pode vir desatualizado** (vencimento já passado). `balanceCloseDate` vem `null` em Open Finance. Tratar todo campo de `creditData` como opcional.
+- **O MeuPluggy omite algumas transações de cartão** (PIX no crédito, antecipações) e algumas só aparecem nas primeiras sincronizações. Não reconstruir o total da fatura somando transações.
+- **O `tsx watch` não recarrega o `.env`.** Depois de mudar o arquivo, reiniciar o `npm run dev`.
