@@ -117,6 +117,21 @@ describe('/api/installments', () => {
     assert.equal(res.status, 200)
     assert.deepEqual(await res.json(), { purchases: [], totals: { remaining: 0, paid: 0, nextMonth: 0 }, errors: [] })
   })
+
+  it('lists no one-time purchases when there are no connections', async () => {
+    db.exec('DELETE FROM items')
+    const res = await app.request('/api/installments/one-time?month=2026-12')
+
+    assert.equal(res.status, 200)
+    assert.deepEqual(await res.json(), { month: '2026-12', purchases: [], total: 0, errors: [] })
+  })
+
+  it('rejects an invalid month for one-time purchases', async () => {
+    const res = await app.request('/api/installments/one-time?month=2026-13')
+
+    assert.equal(res.status, 400)
+    assert.match((await body<ErrorBody>(res)).error, /Mês inválido/)
+  })
 })
 
 describe('/api/manual-items and /api/projection', () => {

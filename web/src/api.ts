@@ -100,6 +100,25 @@ export type ActiveInstallments = {
   errors: LoadFailure[]
 }
 
+export type OneTimePurchase = {
+  id: string
+  accountId: string
+  itemLabel: string
+  cardName: string
+  cardNumber: string | null
+  description: string
+  date: string
+  amount: number
+  category: string | null
+}
+
+export type OneTimePurchases = {
+  month: string
+  purchases: OneTimePurchase[]
+  total: number
+  errors: LoadFailure[]
+}
+
 export type ManualItem = {
   id: number
   label: string
@@ -156,6 +175,8 @@ export const api = {
   dismissSuggestion: (key: string) =>
     request<void>(`/suggestions/${encodeURIComponent(key)}/dismiss`, { method: 'POST' }),
   installments: () => request<ActiveInstallments>('/installments'),
+  oneTimePurchases: (month: string) =>
+    request<OneTimePurchases>(`/installments/one-time?${new URLSearchParams({ month })}`),
   summary: (month?: string) => request<Summary>(month ? `/summary?month=${month}` : '/summary'),
   listItems: () => request<Item[]>('/items'),
   createItem: (input: { id: string; label?: string }) =>

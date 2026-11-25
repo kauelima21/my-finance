@@ -1,5 +1,5 @@
 import { FilterIcon, StackIcon, XIcon } from '@primer/octicons-react'
-import { Banner, Button, Heading, ProgressBar, SkeletonBox, Stack, VisuallyHidden } from '@primer/react'
+import { Banner, Button, Heading, ProgressBar, SegmentedControl, SkeletonBox, Stack, VisuallyHidden } from '@primer/react'
 import { Blankslate } from '@primer/react/experimental'
 import { api, type Installment } from '../api'
 import { formatCurrency, formatMonthYear, formatShortDate } from '../format'
@@ -21,6 +21,8 @@ import {
   totalOptions,
 } from './filters'
 import styles from './InstallmentsPage.module.css'
+import { OneTimePurchasesView } from './OneTimePurchasesView'
+import { readView, VIEW_KEY, views } from './views'
 
 function InstallmentsSummary({ purchases, total }: { purchases: Installment[]; total: number }) {
   const totals = summarize(purchases)
@@ -173,7 +175,7 @@ function NoInstallments() {
 }
 
 /** Card purchases that still have installments to come, with what was already paid and what is left. */
-export function InstallmentsPage() {
+function InstallmentPlansView() {
   const {
     state: { items },
   } = useConnections()
@@ -223,5 +225,34 @@ export function InstallmentsPage() {
         )}
       </Stack>
     </section>
+  )
+}
+
+/** Card purchases split in two sub-views: installment plans and purchases paid in full. */
+export function InstallmentsPage() {
+  const {
+    state: { query },
+    actions: { setQuery },
+  } = useRouter()
+  const view = readView(query)
+
+  return (
+    <Stack gap="normal">
+      {/* Wrapped so the Stack does not stretch it; it only fills the row on narrow screens. */}
+      <div>
+        <SegmentedControl
+          aria-label="Tipo de compra"
+          fullWidth={{ narrow: true, regular: false, wide: false }}
+          onChange={(index) => setQuery({ [VIEW_KEY]: index === 0 ? null : views[index]!.value })}
+        >
+          {views.map((option) => (
+            <SegmentedControl.Button key={option.value} selected={option.value === view}>
+              {option.label}
+            </SegmentedControl.Button>
+          ))}
+        </SegmentedControl>
+      </div>
+      {view === 'avista' ? <OneTimePurchasesView /> : <InstallmentPlansView />}
+    </Stack>
   )
 }
